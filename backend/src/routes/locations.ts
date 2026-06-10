@@ -1,6 +1,7 @@
 import type { Router } from 'express';
 import { Router as createRouter } from 'express';
 import {
+  deleteLocation,
   createLocation,
   getLocation,
   listLocations,
@@ -81,6 +82,20 @@ export function createLocationsRouter(options: LocationsRouterOptions = {}): Rou
         return;
       }
       response.json(location);
+    } catch (error) {
+      next(error);
+    }
+  });
+
+  router.delete('/locations/:locationId', async (request, response, next) => {
+    try {
+      const locationId = Number(request.params.locationId);
+      const removed = await deleteLocation(locationId);
+      if (!removed) {
+        response.status(404).json({ detail: 'Location not found' });
+        return;
+      }
+      response.status(204).end();
     } catch (error) {
       next(error);
     }

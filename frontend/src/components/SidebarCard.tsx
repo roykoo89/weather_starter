@@ -1,5 +1,6 @@
+import { useState } from 'react';
 import { useStore } from '../state/store';
-import { CloudIcon, HomeIcon } from './icons';
+import { CloudIcon, CloseIcon, HomeIcon } from './icons';
 import { formatTemperature, formatTime } from './format';
 import type { KeyboardEvent } from 'react';
 import type { Location } from '../types';
@@ -10,7 +11,8 @@ interface SidebarCardProps {
 }
 
 export function SidebarCard({ location, isHome }: SidebarCardProps) {
-  const { selectedId, select } = useStore();
+  const { selectedId, select, deleteLocation } = useStore();
+  const [deleting, setDeleting] = useState(false);
   const isSelected = selectedId === location.id;
   const observed = formatTime(location.weather.observed_at);
   const area =
@@ -21,6 +23,15 @@ export function SidebarCard({ location, isHome }: SidebarCardProps) {
   const low = formatTemperature(location.weather.forecast_low_c);
 
   const onSelect = () => select(location.id);
+  const onDelete = async () => {
+    if (deleting) return;
+    setDeleting(true);
+    try {
+      await deleteLocation(location.id);
+    } finally {
+      setDeleting(false);
+    }
+  };
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     if (event.target !== event.currentTarget) return;
     if (event.key === 'Enter' || event.key === ' ') {
@@ -41,6 +52,18 @@ export function SidebarCard({ location, isHome }: SidebarCardProps) {
           : 'border-white/10 bg-white/[0.07] hover:bg-white/[0.12]'
       }`}
     >
+      <button
+        type="button"
+        onClick={(event) => {
+          event.stopPropagation();
+          void onDelete();
+        }}
+        aria-label={`Delete ${area}`}
+        disabled={deleting}
+        className="absolute right-2 top-2 z-10 rounded-full border border-white/10 bg-black/35 p-1.5 text-white/70 backdrop-blur-md transition hover:bg-red-500/20 hover:text-red-100 disabled:cursor-not-allowed disabled:opacity-50"
+      >
+        <CloseIcon className="h-3.5 w-3.5" />
+      </button>
       <div className="flex items-start justify-between gap-3 px-4 pt-3">
         <div className="min-w-0">
           <div className="truncate text-lg font-semibold leading-tight text-white">{area}</div>

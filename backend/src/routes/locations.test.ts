@@ -2,8 +2,9 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import request from 'supertest';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type { WeatherSnapshot } from '../weather.js';
+import { closeStore, resetStore } from '../db.js';
 
 const weather: WeatherSnapshot = {
   condition: 'Cloudy',
@@ -47,7 +48,12 @@ describe('locations API', () => {
     });
   });
 
+  beforeEach(async () => {
+    await resetStore();
+  });
+
   afterAll(async () => {
+    closeStore();
     await rm(tempDir, { recursive: true, force: true });
   });
 
@@ -57,8 +63,10 @@ describe('locations API', () => {
       .send({ latitude: 1.35, longitude: 103.85 })
       .expect(201);
 
+    const createdId = response.body.id as number;
+
     expect(response.body).toMatchObject({
-      id: 1,
+      id: createdId,
       latitude: 1.35,
       longitude: 103.85,
       weather: {
@@ -71,5 +79,21 @@ describe('locations API', () => {
     const listResponse = await request(app).get('/api/locations').expect(200);
     expect(listResponse.body.locations).toHaveLength(1);
     expect(listResponse.body.locations[0].weather.condition).toBe('Cloudy');
+  });
+
+  it('deletes a location', async () => {
+    const response = await request(app)
+      .post('/api/locations')
+      .send({ latitude: 1.36, longitude: 103.86 })
+      .expect(201);
+
+    const createdId = response.body.id as number;
+
+    await request(app).delete(`/api/locations/${createdId}`).expect(204);
+
+    const listResponse = await request(app).get('/api/locations').expect(200);
+    expect(listResponse.body.locations).toHaveLength(0);
+
+    await request(app).delete('/api/locations/999').expect(404);
   });
 });
