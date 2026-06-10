@@ -182,9 +182,61 @@ export class SingaporeWeatherClient {
 
   async getCurrentWeather(latitude: number, longitude: number): Promise<WeatherSnapshot> {
     const forecastPayload = await this.fetchLatestForecastPayload().catch(() => null);
-    return forecastPayload
-      ? this.snapshotFromPayload(forecastPayload, latitude, longitude)
-      : this.emptyForecastSnapshot();
+    if (!forecastPayload) {
+      return this.emptyForecastSnapshot();
+    }
+
+    const snapshot = this.snapshotFromPayload(forecastPayload, latitude, longitude);
+    const [
+      airTemperature,
+      humidity,
+      rainfall,
+      windSpeed,
+      windDirection,
+      uv,
+      airQuality,
+      twentyFourHourForecast,
+      fourDayForecast,
+    ] = await Promise.all([
+      this.fetchNearestReading('air-temperature', latitude, longitude).catch(() => null),
+      this.fetchNearestReading('relative-humidity', latitude, longitude).catch(() => null),
+      this.fetchNearestReading('rainfall', latitude, longitude).catch(() => null),
+      this.fetchNearestReading('wind-speed', latitude, longitude).catch(() => null),
+      this.fetchNearestReading('wind-direction', latitude, longitude).catch(() => null),
+      this.fetchUvIndex().catch(() => null),
+      this.fetchAirQuality(latitude, longitude).catch(() => null),
+      this.fetchTwentyFourHourForecast(latitude, longitude).catch(() => null),
+      this.fetchFourDayForecast().catch(() => null),
+    ]);
+
+    return {
+      ...snapshot,
+      temperature_c: airTemperature?.value ?? null,
+      humidity_percent: humidity?.value ?? null,
+      rainfall_mm: rainfall?.value ?? null,
+      wind_speed_knots: windSpeed?.value ?? null,
+      wind_direction_degrees: windDirection?.value ?? null,
+      forecast_low_c: twentyFourHourForecast?.low ?? null,
+      forecast_high_c: twentyFourHourForecast?.high ?? null,
+      uv_index: uv?.value ?? null,
+      psi_twenty_four_hourly: airQuality?.psi ?? null,
+      pm25_one_hourly: airQuality?.pm25 ?? null,
+      air_quality_region: airQuality?.region ?? null,
+      forecast_periods: twentyFourHourForecast?.periods ?? [],
+      daily_forecast: fourDayForecast?.days ?? [],
+      observed_at: latestTimestamp([
+        snapshot.observed_at || null,
+        airTemperature?.timestamp ?? null,
+        humidity?.timestamp ?? null,
+        rainfall?.timestamp ?? null,
+        windSpeed?.timestamp ?? null,
+        windDirection?.timestamp ?? null,
+        uv?.timestamp ?? null,
+        airQuality?.timestamp ?? null,
+        twentyFourHourForecast?.timestamp ?? null,
+        fourDayForecast?.timestamp ?? null,
+      ]) ?? snapshot.observed_at,
+    };
   }
 
   async fetchLatestForecastPayload(): Promise<ForecastPayload> {
