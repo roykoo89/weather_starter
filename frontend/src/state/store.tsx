@@ -16,6 +16,7 @@ export function StoreProvider({ children }: ProviderProps) {
   const [isAdding, setIsAdding] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [refreshingId, setRefreshingId] = useState<number | null>(null);
+  const [mapExpanded, setMapExpanded] = useState(false);
   const [error, setError] = useState<unknown>(null);
 
   const load = useCallback(async (): Promise<Location[]> => {
@@ -125,12 +126,14 @@ export function StoreProvider({ children }: ProviderProps) {
     isAdding,
     isLoading,
     refreshingId,
+    mapExpanded,
     error,
     select: setSelectedId,
     setAdding: (nextIsAdding) => {
       setIsAdding(nextIsAdding);
       if (nextIsAdding) logInteraction('location_form_opened');
     },
+    setMapExpanded,
     create,
     refresh,
     deleteLocation,

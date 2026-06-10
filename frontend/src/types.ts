@@ -52,9 +52,11 @@ export interface StoreValue {
   isAdding: boolean;
   isLoading: boolean;
   refreshingId: number | null;
+  mapExpanded: boolean;
   error: unknown;
   select: (id: number | null) => void;
   setAdding: (isAdding: boolean) => void;
+  setMapExpanded: (isExpanded: boolean) => void;
   create: (payload: CreateLocationPayload) => Promise<void>;
   refresh: (id: number) => Promise<void>;
   deleteLocation: (id: number) => Promise<void>;
